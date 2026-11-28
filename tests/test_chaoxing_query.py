@@ -132,6 +132,31 @@ class QueryContractTest(unittest.TestCase):
         self.assertEqual(context.request.get.call_count, 4)
         self.assertNotEqual(self.assignments(fixture(works='<aside>暂无作业</aside>'))["status"], "ok")
 
+    def test_work_list_and_external_pagers_have_the_same_week_coverage(self):
+        row = work_row(1)
+        link = '<a rel="next" href="?page=2">下一页</a>'
+        pager = '<nav class="pagination" aria-controls="works">' + link + '</nav>'
+        start = '<div class="task-list" id="works">' + row
+        listing = start + '</div>'
+        for layout in (start + pager + '</div>', listing + pager,
+                       listing + '<p>第 1 页</p>' + pager,
+                       listing + '<nav class="pagination">' + link + '</nav>'):
+            with self.subTest(layout=layout):
+                result = self.assignments(fixture(works=layout, detail=header("截止时间：2026-12-01 09:00")))
+                self.assertEqual(result["status"], "partial")
+                self.assertIn("下一页", result["errors"][0]["detail"])
+                self.assertEqual([item["id"] for item in result["items"]], ["1:2:1"])
+                complete = {"status": "ok", "items": []}
+                week = week_view({"jw": complete, "canvas": complete, "chaoxing": result}, DAY.date())["week"]
+                self.assertEqual(week["status"], "partial")
+                self.assertEqual(week["items"][0]["chaoxing_assignments"], result["items"])
+                self.assertNotIn("chaoxing_assignments", week["items"][1])
+
+        other = pager.replace('aria-controls="works"', 'aria-controls="news"')
+        for inactive in (other, pager.replace('rel="next"', 'rel="next" aria-disabled="true"')):
+            with self.subTest(inactive=inactive):
+                self.assertEqual(self.assignments(fixture(works=listing + inactive))["status"], "ok")
+
     def test_conflicting_or_malformed_institution_does_not_select_a_directory(self):
         for base in ('{"fid":"1invalid"}', '<script>var fid="1"; var config={"fid":"2"}</script>'):
             with self.subTest(base=base):

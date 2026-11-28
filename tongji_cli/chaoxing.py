@@ -134,9 +134,16 @@ def document(page, html, kind):
       }
 
       const list = (kind === 'works' && d.querySelector('.task-list')) || d.body;
-      const controls = [...list.querySelectorAll('[rel~="next" i], .pagination :is(a,button), .paging :is(a,button)'),
+      const controls = [...d.body.querySelectorAll('[rel~="next" i], .pagination :is(a,button), .paging :is(a,button), :is(a,button)[aria-controls]'),
                         ...d.head.querySelectorAll('link[rel~="next" i]')];
       const next = controls.some(e => {
+        if (!list.contains(e) && !d.head.contains(e)) {
+          const owner = e.closest('[aria-controls]');
+          const sibling = list.nextElementSibling;
+          const belongs = owner ? list.id && owner.getAttribute('aria-controls').split(/\s+/).includes(list.id)
+            : sibling?.matches('.pagination, .paging') && sibling.contains(e);
+          if (!belongs) return false;
+        }
         if (e.closest('.disabled, [disabled], [aria-disabled="true"]')) return false;
         const label = [e.textContent, e.title, e.getAttribute('aria-label')].join(' ');
         if (!e.matches('[rel~="next" i]') && !/下一页|下页/.test(label)) return false;
