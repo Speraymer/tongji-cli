@@ -1,6 +1,8 @@
 ---
 name: tongji-cli
 description: 使用 tongji 查询同济大学教务课表、Canvas 作业、录课、图书馆和校园服务；适用于需要复用本人校园登录、下载校方材料、提交作业、预约或核对办理回执的任务。
+metadata:
+  version: "0.1.0"
 ---
 
 # tongji-cli
